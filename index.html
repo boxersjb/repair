@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTI Repair System | Cloud Connected</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ocean: { 50: '#f0f7ff', 100: '#e0effe', 200: '#bae0fd', 300: '#7cc9fb', 400: '#38adf8', 500: '#0e92e9', 600: '#0275c8', 700: '#035da1', 800: '#075085', 900: '#0c436f', 950: '#082b4a' },
+                        coral: { 400: '#fb923c', 500: '#ff7f50', 600: '#ea580c' }
+                    },
+                    fontFamily: { sans: ['Inter', 'Anuphan', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        .drawer-transition { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .glass-effect { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); }
+        .dark .glass-effect { background: rgba(12, 67, 111, 0.8); backdrop-filter: blur(10px); }
+        .sidebar-open { transform: translateX(0); }
+        .sidebar-closed { transform: translateX(-100%); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #0c436f; border-radius: 10px; }
+        
+        /* Skeleton Animation */
+        @keyframes shimmer {
+            0% { background-position: -468px 0; }
+            100% { background-position: 468px 0; }
+        }
+        .skeleton {
+            background: linear-gradient(to right, #f6f7f8 8%, #edeef1 18%, #f6f7f8 33%);
+            background-size: 800px 104px;
+            animation: shimmer 1.2s infinite linear;
+        }
+        .dark .skeleton {
+            background: linear-gradient(to right, #0c436f 8%, #164e7d 18%, #0c436f 33%);
+            background-size: 800px 104px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
+
+    <!-- Loading Overlay -->
+    <div id="globalLoader" class="fixed inset-0 z-[200] hidden bg-white/50 dark:bg-black/50 backdrop-blur-sm items-center justify-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-coral-500 border-t-transparent"></div>
+    </div>
+
+    <!-- Auth Overlay -->
+    <div id="authSection" class="fixed inset-0 z-[100] flex items-center justify-center bg-ocean-950/90 backdrop-blur-sm">
+        <div class="bg-white dark:bg-ocean-900 p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
+            <div class="flex justify-center mb-6">
+                <div class="p-3 bg-coral-500 rounded-2xl shadow-lg shadow-coral-500/30">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    </svg>
+                </div>
+            </div>
+            <h1 class="text-2xl font-bold text-center mb-2 text-ocean-900 dark:text-white">DTI Repair Center</h1>
+            
+            <div class="flex space-x-1 p-1 bg-slate-100 dark:bg-ocean-950 rounded-xl mb-6">
+                <button onclick="toggleAuthTab('login')" id="tabLogin" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-ocean-800 text-ocean-950 dark:text-white shadow-sm transition-all">เข้าสู่ระบบ</button>
+                <button onclick="toggleAuthTab('register')" id="tabRegister" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">ลงทะเบียน</button>
+            </div>
+
+            <div id="loginForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Username / Admin Code</label>
+                        <input type="text" id="loginUsername" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-slate-50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none transition-all" placeholder="Enter username">
+                    </div>
+                    <div id="passwordField">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Password</label>
+                        <input type="password" id="loginPassword" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-slate-50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none transition-all" placeholder="••••••••">
+                    </div>
+                    <button onclick="handleLogin()" class="w-full py-3 bg-ocean-800 hover:bg-ocean-700 text-white font-semibold rounded-xl transition-all shadow-lg">Login System</button>
+                </div>
+            </div>
+
+            <div id="registerForm" class="hidden">
+                <div class="space-y-4">
+                    <input type="text" id="regFullName" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-slate-50 dark:bg-ocean-950 outline-none" placeholder="Full Name">
+                    <input type="text" id="regUsername" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-slate-50 dark:bg-ocean-950 outline-none" placeholder="Username">
+                    <input type="password" id="regPassword" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-slate-50 dark:bg-ocean-950 outline-none" placeholder="Password">
+                    <button onclick="handleRegister()" class="w-full py-3 bg-coral-500 hover:bg-coral-600 text-white font-semibold rounded-xl shadow-lg">Create Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="mainDashboard" class="hidden min-h-screen flex flex-col">
+        <nav class="sticky top-0 z-50 glass-effect border-b border-slate-200 dark:border-ocean-800 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-ocean-900 dark:bg-coral-500 rounded-xl flex items-center justify-center text-white font-bold">D</div>
+                <span class="text-xl font-bold tracking-tight text-ocean-950 dark:text-white">DTI <span class="text-coral-500 uppercase tracking-widest text-sm ml-1 font-semibold">Repair</span></span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-ocean-950 text-slate-600 dark:text-slate-300"><svg id="moonIcon" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg></button>
+                <div class="flex items-center space-x-3">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm font-bold" id="displayName">Loading...</p>
+                        <p class="text-xs text-slate-500 uppercase" id="displayRole">User</p>
+                    </div>
+                    <button onclick="handleLogout()" class="p-2.5 rounded-xl bg-red-50 text-red-500 dark:bg-red-500/10 transition-colors"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg></button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow flex relative overflow-hidden">
+            <!-- Sidebar Form Container -->
+            <aside id="sidebarDrawer" class="fixed inset-y-0 left-0 z-40 w-full sm:w-96 glass-effect border-r border-slate-200 dark:border-ocean-800 drawer-transition sidebar-closed lg:translate-x-0 lg:static lg:w-96 pt-24 pb-8 px-6 lg:pt-8 lg:pb-8 overflow-y-auto custom-scrollbar">
+                <h2 class="text-xl font-bold text-ocean-900 dark:text-white flex items-center mb-8">
+                    <span class="w-2 h-8 bg-coral-500 rounded-full mr-3"></span>
+                    <span id="formTitle">New Request</span>
+                </h2>
+
+                <!-- Requester Action: Ticket Submission Form -->
+                <div id="userRequestForm" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ระบุอุปกรณ์ที่ต้องการแจ้งซ่อม</label>
+                        <select id="deviceName" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 outline-none focus:ring-2 focus:ring-coral-500">
+                            <!-- Populated dynamically -->
+                            <option value="">-- กำลังโหลดรายการอุปกรณ์ --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ระบุสถานที่ตั้งของอุปกรณ์</label>
+                        <select id="location" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 outline-none focus:ring-2 focus:ring-coral-500">
+                            <!-- Populated dynamically -->
+                            <option value="">-- กำลังโหลดสถานที่ตั้ง --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">รายละเอียดอาการเสีย</label>
+                        <textarea id="issueDetail" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 outline-none focus:ring-2 focus:ring-coral-500" placeholder="อธิบายอาการเบื้องต้น..."></textarea>
+                    </div>
+                    <button onclick="submitRepairRequest()" id="btnSubmit" class="w-full py-4 bg-coral-500 text-white font-bold rounded-xl shadow-lg active:scale-95 transition-transform">Send Ticket</button>
+                </div>
+
+                <!-- Admin Action: Status Review Form -->
+                <div id="adminActionForm" class="hidden space-y-5">
+                    <input type="hidden" id="editRepairId">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ปรับปรุงสถานะคำขอ</label>
+                        <select id="updateStatus" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500">
+                            <option value="Pending">Pending (รอซ่อม)</option>
+                            <option value="In Progress">In Progress (กำลังดำเนินการ)</option>
+                            <option value="Completed">Completed (ซ่อมเสร็จสิ้น)</option>
+                            <option value="Cancelled">Cancelled (ยกเลิกรายการ)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">บันทึกของผู้อนุมัติ/ช่างเทคนิค</label>
+                        <textarea id="adminNote" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500" placeholder="ระบุรายละเอียดการตรวจสอบซ่อม..."></textarea>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="handleAdminUpdate()" id="btnAdminUpdate" class="flex-grow py-4 bg-ocean-800 text-white font-bold rounded-xl shadow-lg active:scale-95">Save Update</button>
+                        <button onclick="cancelAdminEdit()" class="px-4 py-4 bg-slate-200 dark:bg-ocean-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold">ยกเลิก</button>
+                    </div>
+                </div>
+
+                <!-- Admin Action: Device Manager Form -->
+                <div id="adminDeviceForm" class="hidden space-y-5">
+                    <input type="hidden" id="editDeviceId">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ชื่ออุปกรณ์ (Device Name)</label>
+                        <input type="text" id="devInputName" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น คอมพิวเตอร์ตั้งโต๊ะ">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">หมายเลขซีเรียล (Serial Number - SN)</label>
+                        <input type="text" id="devInputSN" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น SN-998811">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ยี่ห้อ (Brand)</label>
+                        <input type="text" id="devInputBrand" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น Dell">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">รุ่น (Model)</label>
+                        <input type="text" id="devInputModel" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น OptiPlex 7080">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">หมวดหมู่อุปกรณ์ (Category)</label>
+                        <select id="devInputCategory" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none">
+                            <!-- Populated dynamically -->
+                            <option value="">-- กำลังโหลดรายการหมวดหมู่ --</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="handleDeviceSave()" id="btnDeviceSave" class="flex-grow py-4 bg-coral-500 text-white font-bold rounded-xl shadow-lg active:scale-95 transition-transform">บันทึกอุปกรณ์</button>
+                        <button onclick="clearDeviceForm()" class="px-4 py-4 bg-slate-200 dark:bg-ocean-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold">ล้างฟอร์ม</button>
+                    </div>
+                </div>
+
+                <!-- Admin Action: Location Manager Form -->
+                <div id="adminLocationForm" class="hidden space-y-5">
+                    <input type="hidden" id="editLocationId">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ห้อง (Room / Unit)</label>
+                        <input type="text" id="locInputRoom" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น ห้องประชาสัมพันธ์ ชั้น 1">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ชั้น (Floor)</label>
+                        <input type="text" id="locInputFloor" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น ชั้น 1">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">สำนักงาน / ตึก (Office / Building)</label>
+                        <input type="text" id="locInputOffice" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น อาคารอำนวยการ">
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="handleLocationSave()" id="btnLocationSave" class="flex-grow py-4 bg-coral-500 text-white font-bold rounded-xl shadow-lg active:scale-95 transition-transform">บันทึกสถานที่</button>
+                        <button onclick="clearLocationForm()" class="px-4 py-4 bg-slate-200 dark:bg-ocean-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold">ล้างฟอร์ม</button>
+                    </div>
+                </div>
+
+                <!-- Admin Action: Category Manager Form -->
+                <div id="adminCategoryForm" class="hidden space-y-5">
+                    <input type="hidden" id="editCategoryId">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ชื่อหมวดหมู่อุปกรณ์ (Category Name)</label>
+                        <input type="text" id="catInputName" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="เช่น คอมพิวเตอร์และเซิร์ฟเวอร์">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">คำอธิบายเพิ่มเติม (Description)</label>
+                        <textarea id="catInputDesc" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-ocean-800 bg-white/50 dark:bg-ocean-950 focus:ring-2 focus:ring-coral-500 outline-none" placeholder="คำอธิบายสั้นๆ ของหมวดหมู่..."></textarea>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="handleCategorySave()" id="btnCategorySave" class="flex-grow py-4 bg-coral-500 text-white font-bold rounded-xl shadow-lg active:scale-95 transition-transform">บันทึกหมวดหมู่</button>
+                        <button onclick="clearCategoryForm()" class="px-4 py-4 bg-slate-200 dark:bg-ocean-950 text-slate-700 dark:text-slate-300 rounded-xl font-bold">ล้างฟอร์ม</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area: Feed display of requests -->
+            <section class="flex-grow bg-slate-100/50 dark:bg-slate-900/50 p-4 sm:p-8 overflow-y-auto custom-scrollbar">
+                <div class="max-w-5xl mx-auto">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-ocean-900 dark:text-white" id="listHeading">Activity Feed</h2>
+                            <p class="text-slate-500" id="listSubheading">Real-time status tracking</p>
+                        </div>
+                        
+                        <div class="flex items-center space-x-2">
+                            <!-- Admin Tabs Panel -->
+                            <div id="adminTabs" class="hidden flex space-x-1 p-1 bg-slate-200/50 dark:bg-ocean-950/50 rounded-xl">
+                                <button onclick="switchAdminTab('repairs')" id="btnTabRepairs" class="px-4 py-2 text-xs font-bold rounded-lg bg-white dark:bg-ocean-800 text-ocean-950 dark:text-white shadow-sm">รายการซ่อม</button>
+                                <button onclick="switchAdminTab('devices')" id="btnTabDevices" class="px-4 py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900">จัดการอุปกรณ์</button>
+                                <button onclick="switchAdminTab('locations')" id="btnTabLocations" class="px-4 py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900">จัดการสถานที่</button>
+                                <button onclick="switchAdminTab('categories')" id="btnTabCategories" class="px-4 py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900">จัดการหมวดหมู่</button>
+                            </div>
+                            
+                            <button onclick="refreshData()" class="p-2.5 bg-white dark:bg-ocean-800 rounded-full shadow hover:rotate-180 transition-transform duration-500 text-slate-600 dark:text-slate-300">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grid List for Repairs -->
+                    <div id="requestList" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Content or Skeletons -->
+                    </div>
+
+                    <!-- Grid List for Devices -->
+                    <div id="deviceListSection" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Devices Items -->
+                    </div>
+
+                    <!-- Grid List for Locations -->
+                    <div id="locationListSection" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Locations Items -->
+                    </div>
+
+                    <!-- Grid List for Categories -->
+                    <div id="categoryListSection" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Categories Items -->
+                    </div>
+
+                    <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 text-slate-400">
+                        <p class="text-lg">No records found</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // *** ตั้งค่า URL ของ Web App จาก Google Apps Script (ใส่ URL ของคุณที่ได้จากการ Deploy) ***
+        const API_URL = "https://script.google.com/macros/s/AKfycbx2Ac1hZHHm70OgDPhgHbM5hLSXQWFn7OHMOWW4_-KwN4VXSjTHOiPVJM6P_CihBWo/exec";
+        
+        let currentUser = JSON.parse(sessionStorage.getItem('dti_user')) || null;
+        let isAdmin = sessionStorage.getItem('dti_isAdmin') === 'true';
+        
+        let repairRequests = [];
+        let devList = [];
+        let locList = [];
+        let catList = [];
+        let activeAdminTab = 'repairs'; // 'repairs', 'devices', 'locations', 'categories'
+
+        // --- Core Fetch Utility ---
+        async function callAPI(action, payload = {}) {
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, ...payload })
+                });
+                return { status: 'success' }; 
+            } catch (error) {
+                console.error("API Error:", error);
+                return { status: 'error' };
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- UI Skeleton ---
+        function renderSkeletons() {
+            const container = activeAdminTab === 'repairs' ? document.getElementById('requestList') : 
+                              (activeAdminTab === 'devices' ? document.getElementById('deviceListSection') : 
+                              (activeAdminTab === 'locations' ? document.getElementById('locationListSection') : document.getElementById('categoryListSection')));
+            container.innerHTML = '';
+            for(let i=0; i<4; i++) {
+                container.innerHTML += `
+                    <div class="bg-white dark:bg-ocean-900/40 p-5 rounded-2xl border border-slate-100 dark:border-ocean-800">
+                        <div class="flex justify-between mb-4">
+                            <div class="h-3 w-16 skeleton rounded"></div>
+                            <div class="h-5 w-20 skeleton rounded-full"></div>
+                        </div>
+                        <div class="h-6 w-3/4 skeleton rounded mb-3"></div>
+                        <div class="h-4 w-full skeleton rounded mb-2"></div>
+                        <div class="h-4 w-2/3 skeleton rounded mb-4"></div>
+                        <div class="h-8 w-full skeleton rounded-lg"></div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Auth Interface ---
+        function toggleAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            
+            const btnLogin = document.getElementById('tabLogin');
+            const btnRegister = document.getElementById('tabRegister');
+
+            if (isLogin) {
+                btnLogin.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-ocean-800 text-ocean-950 dark:text-white shadow-sm transition-all";
+                btnRegister.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all";
+            } else {
+                btnRegister.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-ocean-800 text-ocean-950 dark:text-white shadow-sm transition-all";
+                btnLogin.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all";
+            }
+        }
+
+        // --- Login Action ---
+        async function handleLogin() {
+            const userVal = document.getElementById('loginUsername').value.trim();
+            const passVal = document.getElementById('loginPassword').value.trim();
+
+            if (!userVal || !passVal) {
+                alert('กรุณากรอก Username และ Password');
+                return;
+            }
+
+            if (userVal === 'dtiadminsau') {
+                if (passVal === 'dtiadminsau') {
+                    currentUser = { FullName: 'DTI Administrator', UserID: 'ADMIN' };
+                    isAdmin = true;
+                    sessionStorage.setItem('dti_user', JSON.stringify(currentUser));
+                    sessionStorage.setItem('dti_isAdmin', isAdmin);
+                    showDashboard();
+                } else {
+                    alert('รหัสผ่านสำหรับ Admin ไม่ถูกต้อง');
+                }
+                return;
+            }
+
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                const response = await fetch(`${API_URL}?action=getUsers`);
+                const result = await response.json();
+                if (result.status === 'success' && result.data) {
+                    const foundUser = result.data.find(u => String(u.Username) === userVal);
+                    if (foundUser) {
+                        if (String(foundUser.Password) === passVal) {
+                            currentUser = { FullName: foundUser.FullName, UserID: foundUser.UserID };
+                            isAdmin = false;
+                            sessionStorage.setItem('dti_user', JSON.stringify(currentUser));
+                            sessionStorage.setItem('dti_isAdmin', isAdmin);
+                            showDashboard();
+                        } else {
+                            alert('รหัสผ่านไม่ถูกต้อง');
+                        }
+                    } else {
+                        alert('ไม่พบผู้ใช้งานนี้');
+                    }
+                } else {
+                    alert('เกิดข้อผิดพลาดในการดึงข้อมูลผู้ใช้งาน');
+                }
+            } catch (error) {
+                console.error("Login error:", error);
+                alert('เกิดข้อผิดพลาดในการเข้าสู่ระบบ');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- Register Action ---
+        async function handleRegister() {
+            const fullName = document.getElementById('regFullName').value.trim();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+
+            if (!fullName || !username || !password) {
+                alert('กรุณากรอกข้อมูลให้ครบทุกช่อง');
+                return;
+            }
+
+            const payload = { fullName, username, password };
+            await callAPI('register', payload);
+            alert('ลงทะเบียนเรียบร้อยแล้ว! กรุณาเข้าสู่ระบบด้วยบัญชีผู้ใช้ของคุณ');
+            toggleAuthTab('login');
+            document.getElementById('loginUsername').value = username;
+            document.getElementById('loginPassword').value = '';
+        }
+
+        // --- Logout Action ---
+        function handleLogout() {
+            sessionStorage.clear();
+            location.reload();
+        }
+
+        // --- Dashboard & Data loading ---
+        async function showDashboard() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('mainDashboard').classList.remove('hidden');
+            document.getElementById('displayName').innerText = currentUser.FullName;
+            document.getElementById('displayRole').innerText = isAdmin ? 'Administrator' : 'Requester';
+            
+            if (isAdmin) {
+                document.getElementById('userRequestForm').classList.add('hidden');
+                document.getElementById('adminActionForm').classList.remove('hidden');
+                document.getElementById('adminTabs').classList.remove('hidden');
+                switchAdminTab('repairs');
+            } else {
+                document.getElementById('userRequestForm').classList.remove('hidden');
+                document.getElementById('adminActionForm').classList.add('hidden');
+                document.getElementById('adminTabs').classList.add('hidden');
+                document.getElementById('formTitle').innerText = 'New Request';
+                refreshData();
+            }
+        }
+
+        // --- Switch Admin Tabs View ---
+        function switchAdminTab(tab) {
+            activeAdminTab = tab;
+            
+            const btnRepairs = document.getElementById('btnTabRepairs');
+            const btnDevices = document.getElementById('btnTabDevices');
+            const btnLocations = document.getElementById('btnTabLocations');
+            const btnCategories = document.getElementById('btnTabCategories');
+            
+            const activeClass = "px-4 py-2 text-xs font-bold rounded-lg bg-white dark:bg-ocean-800 text-ocean-950 dark:text-white shadow-sm";
+            const inactiveClass = "px-4 py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900";
+            
+            btnRepairs.className = tab === 'repairs' ? activeClass : inactiveClass;
+            btnDevices.className = tab === 'devices' ? activeClass : inactiveClass;
+            btnLocations.className = tab === 'locations' ? activeClass : inactiveClass;
+            btnCategories.className = tab === 'categories' ? activeClass : inactiveClass;
+
+            // Toggle sections display
+            document.getElementById('requestList').classList.toggle('hidden', tab !== 'repairs');
+            document.getElementById('deviceListSection').classList.toggle('hidden', tab !== 'devices');
+            document.getElementById('locationListSection').classList.toggle('hidden', tab !== 'locations');
+            document.getElementById('categoryListSection').classList.toggle('hidden', tab !== 'categories');
+
+            // Toggle Sidebar forms
+            document.getElementById('adminActionForm').classList.toggle('hidden', tab !== 'repairs');
+            document.getElementById('adminDeviceForm').classList.toggle('hidden', tab !== 'devices');
+            document.getElementById('adminLocationForm').classList.toggle('hidden', tab !== 'locations');
+            document.getElementById('adminCategoryForm').classList.toggle('hidden', tab !== 'categories');
+
+            if (tab === 'repairs') {
+                document.getElementById('listHeading').innerText = 'Activity Feed';
+                document.getElementById('listSubheading').innerText = 'Real-time status tracking';
+                document.getElementById('formTitle').innerText = 'ตรวจสอบการแจ้งซ่อม';
+            } else if (tab === 'devices') {
+                document.getElementById('listHeading').innerText = 'จัดการข้อมูลอุปกรณ์';
+                document.getElementById('listSubheading').innerText = 'เพิ่ม แก้ไข ลบ ข้อมูลอุปกรณ์สำนักงาน';
+                document.getElementById('formTitle').innerText = 'เพิ่มอุปกรณ์ใหม่';
+                clearDeviceForm();
+            } else if (tab === 'locations') {
+                document.getElementById('listHeading').innerText = 'จัดการข้อมูลสถานที่';
+                document.getElementById('listSubheading').innerText = 'เพิ่ม แก้ไข ลบ ข้อมูลสถานที่/ห้อง/ชั้น';
+                document.getElementById('formTitle').innerText = 'เพิ่มสถานที่ใหม่';
+                clearLocationForm();
+            } else if (tab === 'categories') {
+                document.getElementById('listHeading').innerText = 'จัดการข้อมูลหมวดหมู่';
+                document.getElementById('listSubheading').innerText = 'เพิ่ม แก้ไข ลบ ข้อมูลประเภท/หมวดหมู่อุปกรณ์';
+                document.getElementById('formTitle').innerText = 'เพิ่มหมวดหมู่ใหม่';
+                clearCategoryForm();
+            }
+
+            refreshData();
+        }
+
+        // --- Fetch Metadata (Devices, Locations, Categories) ---
+        async function fetchMetadata() {
+            try {
+                // Fetch Categories
+                const catRes = await fetch(`${API_URL}?action=getCategories`);
+                const catData = await catRes.json();
+                catList = catData.data || [];
+                renderCategories();
+                populateCategorySelect();
+
+                // Fetch Locations
+                const locRes = await fetch(`${API_URL}?action=getLocations`);
+                const locData = await locRes.json();
+                locList = locData.data || [];
+                renderLocations();
+                populateLocationSelect();
+
+                // Fetch Devices (Depends on categories loaded)
+                const devRes = await fetch(`${API_URL}?action=getDevices`);
+                const devData = await devRes.json();
+                devList = devData.data || [];
+                renderDevices();
+                populateDeviceSelect();
+
+            } catch (e) {
+                console.error("Fetch metadata error:", e);
+            }
+        }
+
+        // --- Dropdowns populators ---
+        function populateCategorySelect() {
+            const select = document.getElementById('devInputCategory');
+            select.innerHTML = '<option value="">-- เลือกหมวดหมู่ --</option>';
+            catList.forEach(c => {
+                select.innerHTML += `<option value="${c.CategoryName}">${c.CategoryName}</option>`;
+            });
+        }
+
+        function populateLocationSelect() {
+            const select = document.getElementById('location');
+            select.innerHTML = '';
+            if (locList.length === 0) {
+                select.innerHTML = '<option value="">-- ไม่พบข้อมูลสถานที่ตั้ง --</option>';
+                return;
+            }
+            locList.forEach(l => {
+                const text = `${l.Room} (ชั้น ${l.Floor}, ${l.Office})`;
+                select.innerHTML += `<option value="${text}">${text}</option>`;
+            });
+        }
+
+        function populateDeviceSelect() {
+            const select = document.getElementById('deviceName');
+            select.innerHTML = '';
+            if (devList.length === 0) {
+                select.innerHTML = '<option value="">-- ไม่พบข้อมูลอุปกรณ์ในระบบ --</option>';
+                return;
+            }
+            devList.forEach(d => {
+                const text = `${d.DeviceName} - ${d.Brand} ${d.Model} [SN: ${d.SN}] (${d.Category})`;
+                select.innerHTML += `<option value="${d.DeviceName} [SN: ${d.SN}]">${text}</option>`;
+            });
+        }
+
+        // --- Main Refresh Data ---
+        async function refreshData() {
+            fetchMetadata(); // ดึงหมวดหมู่ อุปกรณ์ และสถานที่ไปพร้อมๆ กัน
+
+            renderSkeletons();
+            try {
+                const response = await fetch(`${API_URL}?action=getRepairs`);
+                const data = await response.json();
+                const allRepairs = data.data || [];
+                if (isAdmin) {
+                    repairRequests = allRepairs;
+                } else {
+                    repairRequests = allRepairs.filter(r => String(r.UserID) === currentUser.UserID);
+                }
+            } catch (e) {
+                console.error("Fetch repairs failed:", e);
+                // Mockup
+                repairRequests = [
+                    { RepairID: 'R-101', UserID: currentUser ? currentUser.UserID : 'ADMIN', DeviceName: 'Cloud Printer', Status: 'Pending', Location: 'Office A', IssueDetail: 'Connectivity issues', CreatedAt: '2026-07-17 09:00:00' }
+                ];
+            }
+            renderRequests();
+        }
+
+        // --- Requester: Create repair ticket ---
+        async function submitRepairRequest() {
+            const deviceNameVal = document.getElementById('deviceName').value;
+            const locationVal = document.getElementById('location').value;
+            const issueDetailVal = document.getElementById('issueDetail').value.trim();
+
+            if (!deviceNameVal) {
+                alert('ไม่พบตัวเลือกอุปกรณ์ กรุณาสร้างอุปกรณ์ก่อนจองซ่อม');
+                return;
+            }
+            if (!locationVal || !issueDetailVal) {
+                alert('กรุณากรอกข้อมูลสถานที่และรายละเอียดปัญหาให้ครบถ้วน');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerText = 'Sending...';
+
+            const payload = {
+                userId: currentUser.UserID,
+                deviceName: deviceNameVal,
+                location: locationVal,
+                issueDetail: issueDetailVal
+            };
+
+            await callAPI('createRepair', payload);
+
+            setTimeout(() => {
+                alert('ส่งตั๋วแจ้งซ่อมเข้าระบบเรียบร้อยแล้ว!');
+                btn.disabled = false;
+                btn.innerText = 'Send Ticket';
+                document.getElementById('issueDetail').value = '';
+                refreshData();
+            }, 1000);
+        }
+
+        // --- Admin: Load Ticket Edit Sidebar ---
+        function loadAdminEdit(id) {
+            if (!isAdmin || activeAdminTab !== 'repairs') return;
+            const req = repairRequests.find(r => r.RepairID === id);
+            if (req) {
+                document.getElementById('editRepairId').value = req.RepairID;
+                document.getElementById('updateStatus').value = req.Status;
+                document.getElementById('adminNote').value = req.AdminNote || '';
+                document.getElementById('formTitle').innerText = 'Manage: ' + req.RepairID;
+                
+                document.getElementById('adminActionForm').classList.remove('hidden');
+                document.getElementById('adminDeviceForm').classList.add('hidden');
+                document.getElementById('adminLocationForm').classList.add('hidden');
+                document.getElementById('adminCategoryForm').classList.add('hidden');
+
+                if(window.innerWidth < 1024) toggleSidebar();
+            }
+        }
+
+        // --- Admin: Cancel Ticket Edit ---
+        function cancelAdminEdit() {
+            document.getElementById('editRepairId').value = '';
+            document.getElementById('updateStatus').value = 'Pending';
+            document.getElementById('adminNote').value = '';
+            document.getElementById('formTitle').innerText = 'ตรวจสอบการแจ้งซ่อม';
+            
+            if(window.innerWidth < 1024) toggleSidebar();
+        }
+
+        // --- Admin: Submit Ticket Update ---
+        async function handleAdminUpdate() {
+            const id = document.getElementById('editRepairId').value;
+            const statusVal = document.getElementById('updateStatus').value;
+            const noteVal = document.getElementById('adminNote').value.trim();
+
+            if (!id) {
+                alert('กรุณาเลือกตั๋วแจ้งซ่อมที่ต้องการแก้ไขจากหน้ารายการก่อน');
+                return;
+            }
+
+            const payload = {
+                repairId: id,
+                status: statusVal,
+                adminNote: noteVal
+            };
+
+            await callAPI('updateStatus', payload);
+            alert('อัปเดตสถานะสำเร็จ!');
+            cancelAdminEdit();
+            refreshData();
+        }
+
+        // --- Admin: Device Save (Create / Update) ---
+        async function handleDeviceSave() {
+            const id = document.getElementById('editDeviceId').value;
+            const name = document.getElementById('devInputName').value.trim();
+            const sn = document.getElementById('devInputSN').value.trim();
+            const brand = document.getElementById('devInputBrand').value.trim();
+            const model = document.getElementById('devInputModel').value.trim();
+            const cat = document.getElementById('devInputCategory').value;
+
+            if (!name || !sn || !brand || !model || !cat) {
+                alert('กรุณากรอกข้อมูลอุปกรณ์ให้ครบทุกช่อง');
+                return;
+            }
+
+            const payload = {
+                deviceId: id || undefined,
+                deviceName: name,
+                sn,
+                brand,
+                model,
+                category: cat
+            };
+
+            const btn = document.getElementById('btnDeviceSave');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึก...';
+
+            const action = id ? 'updateDevice' : 'createDevice';
+            await callAPI(action, payload);
+
+            setTimeout(() => {
+                alert('บันทึกข้อมูลอุปกรณ์สำเร็จ!');
+                btn.disabled = false;
+                btn.innerText = 'บันทึกอุปกรณ์';
+                clearDeviceForm();
+                refreshData();
+            }, 1000);
+        }
+
+        // --- Admin: Device Edit ---
+        function loadDeviceEdit(deviceId) {
+            const item = devList.find(d => d.DeviceID === deviceId);
+            if (item) {
+                document.getElementById('editDeviceId').value = item.DeviceID;
+                document.getElementById('devInputName').value = item.DeviceName;
+                document.getElementById('devInputSN').value = item.SN;
+                document.getElementById('devInputBrand').value = item.Brand;
+                document.getElementById('devInputModel').value = item.Model;
+                document.getElementById('devInputCategory').value = item.Category;
+                document.getElementById('formTitle').innerText = 'แก้ไขอุปกรณ์: ' + item.DeviceID;
+            }
+        }
+
+        function clearDeviceForm() {
+            document.getElementById('editDeviceId').value = '';
+            document.getElementById('devInputName').value = '';
+            document.getElementById('devInputSN').value = '';
+            document.getElementById('devInputBrand').value = '';
+            document.getElementById('devInputModel').value = '';
+            document.getElementById('devInputCategory').value = '';
+            document.getElementById('formTitle').innerText = activeAdminTab === 'devices' ? 'เพิ่มอุปกรณ์ใหม่' : 'ตรวจสอบการแจ้งซ่อม';
+        }
+
+        // --- Admin: Device Delete ---
+        async function handleDeviceDelete(deviceId) {
+            if (!confirm('คุณแน่ใจว่าต้องการลบอุปกรณ์นี้หรือไม่?')) return;
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ action: 'deleteDevice', deviceId })
+                });
+                alert('ลบอุปกรณ์เรียบร้อยแล้ว!');
+                refreshData();
+            } catch (e) {
+                console.error("Delete device error:", e);
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- Admin: Location Save ---
+        async function handleLocationSave() {
+            const id = document.getElementById('editLocationId').value;
+            const room = document.getElementById('locInputRoom').value.trim();
+            const floor = document.getElementById('locInputFloor').value.trim();
+            const office = document.getElementById('locInputOffice').value.trim();
+
+            if (!room || !floor || !office) {
+                alert('กรุณากรอกข้อมูลสถานที่ให้ครบถ้วน');
+                return;
+            }
+
+            const payload = {
+                locationId: id || undefined,
+                room,
+                floor,
+                office
+            };
+
+            const btn = document.getElementById('btnLocationSave');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึก...';
+
+            const action = id ? 'updateLocation' : 'createLocation';
+            await callAPI(action, payload);
+
+            setTimeout(() => {
+                alert('บันทึกสถานที่สำเร็จ!');
+                btn.disabled = false;
+                btn.innerText = 'บันทึกสถานที่';
+                clearLocationForm();
+                refreshData();
+            }, 1000);
+        }
+
+        function loadLocationEdit(locationId) {
+            const item = locList.find(l => l.LocationID === locationId);
+            if (item) {
+                document.getElementById('editLocationId').value = item.LocationID;
+                document.getElementById('locInputRoom').value = item.Room;
+                document.getElementById('locInputFloor').value = item.Floor;
+                document.getElementById('locInputOffice').value = item.Office;
+                document.getElementById('formTitle').innerText = 'แก้ไขสถานที่: ' + item.LocationID;
+            }
+        }
+
+        function clearLocationForm() {
+            document.getElementById('editLocationId').value = '';
+            document.getElementById('locInputRoom').value = '';
+            document.getElementById('locInputFloor').value = '';
+            document.getElementById('locInputOffice').value = '';
+            document.getElementById('formTitle').innerText = activeAdminTab === 'locations' ? 'เพิ่มสถานที่ใหม่' : 'ตรวจสอบการแจ้งซ่อม';
+        }
+
+        // --- Admin: Location Delete ---
+        async function handleLocationDelete(locationId) {
+            if (!confirm('คุณแน่ใจว่าต้องการลบสถานที่ตั้งนี้หรือไม่?')) return;
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ action: 'deleteLocation', locationId })
+                });
+                alert('ลบสถานที่ตั้งเรียบร้อยแล้ว!');
+                refreshData();
+            } catch (e) {
+                console.error("Delete location error:", e);
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- Admin: Category Save ---
+        async function handleCategorySave() {
+            const id = document.getElementById('editCategoryId').value;
+            const name = document.getElementById('catInputName').value.trim();
+            const desc = document.getElementById('catInputDesc').value.trim();
+
+            if (!name) {
+                alert('กรุณากรอกชื่อหมวดหมู่อุปกรณ์');
+                return;
+            }
+
+            const payload = {
+                categoryId: id || undefined,
+                categoryName: name,
+                description: desc
+            };
+
+            const btn = document.getElementById('btnCategorySave');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึก...';
+
+            const action = id ? 'updateCategory' : 'createCategory';
+            await callAPI(action, payload);
+
+            setTimeout(() => {
+                alert('บันทึกหมวดหมู่สำเร็จ!');
+                btn.disabled = false;
+                btn.innerText = 'บันทึกหมวดหมู่';
+                clearCategoryForm();
+                refreshData();
+            }, 1000);
+        }
+
+        function loadCategoryEdit(categoryId) {
+            const item = catList.find(c => c.CategoryID === categoryId);
+            if (item) {
+                document.getElementById('editCategoryId').value = item.CategoryID;
+                document.getElementById('catInputName').value = item.CategoryName;
+                document.getElementById('catInputDesc').value = item.Description || '';
+                document.getElementById('formTitle').innerText = 'แก้ไขหมวดหมู่: ' + item.CategoryID;
+            }
+        }
+
+        function clearCategoryForm() {
+            document.getElementById('editCategoryId').value = '';
+            document.getElementById('catInputName').value = '';
+            document.getElementById('catInputDesc').value = '';
+            document.getElementById('formTitle').innerText = activeAdminTab === 'categories' ? 'เพิ่มหมวดหมู่ใหม่' : 'ตรวจสอบการแจ้งซ่อม';
+        }
+
+        // --- Admin: Category Delete ---
+        async function handleCategoryDelete(categoryId) {
+            if (!confirm('คุณแน่ใจว่าต้องการลบหมวดหมู่อุปกรณ์นี้หรือไม่?')) return;
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ action: 'deleteCategory', categoryId })
+                });
+                alert('ลบหมวดหมู่อุปกรณ์เรียบร้อยแล้ว!');
+                refreshData();
+            } catch (e) {
+                console.error("Delete category error:", e);
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- Helper: Status styles ---
+        function getStatusClass(status) {
+            const classes = {
+                'Pending': 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+                'In Progress': 'bg-ocean-100 text-ocean-700 dark:bg-ocean-900/30 dark:text-ocean-400',
+                'Completed': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+                'Cancelled': 'bg-slate-200 text-slate-600 dark:bg-slate-800'
+            };
+            return classes[status] || 'bg-slate-100';
+        }
+
+        // --- Render Lists UI ---
+        function renderRequests() {
+            const container = document.getElementById('requestList');
+            container.innerHTML = '';
+            
+            const listVisible = activeAdminTab === 'repairs' || !isAdmin;
+            if (!listVisible) return;
+
+            if (repairRequests.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            repairRequests.forEach(req => {
+                container.innerHTML += `
+                    <div onclick="loadAdminEdit('${req.RepairID}')" class="group bg-white dark:bg-ocean-900/40 border border-slate-200 dark:border-ocean-800 p-5 rounded-2xl shadow-sm hover:shadow-xl hover:border-coral-400/50 transition-all cursor-pointer relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">${req.RepairID}</span>
+                            <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase ${getStatusClass(req.Status)}">${req.Status}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-ocean-900 dark:text-white mb-1">${req.DeviceName}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mb-4">${req.IssueDetail}</p>
+                        <div class="flex items-center text-xs text-slate-500 bg-slate-50 dark:bg-ocean-950/50 p-2 rounded-lg mb-3">
+                            <svg class="h-3.5 w-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /></svg>
+                            ${req.Location}
+                        </div>
+                        ${req.AdminNote ? `<p class="text-xs italic text-coral-500 border-t border-slate-100 dark:border-ocean-800 pt-2">Note: ${req.AdminNote}</p>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function renderDevices() {
+            const container = document.getElementById('deviceListSection');
+            container.innerHTML = '';
+            
+            const listVisible = activeAdminTab === 'devices' && isAdmin;
+            if (!listVisible) return;
+
+            if (devList.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            devList.forEach(d => {
+                container.innerHTML += `
+                    <div class="bg-white dark:bg-ocean-900/40 border border-slate-200 dark:border-ocean-800 p-5 rounded-2xl shadow-sm relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">${d.DeviceID}</span>
+                            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-900/40 dark:text-ocean-400">${d.Category}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-ocean-900 dark:text-white mb-2">${d.DeviceName}</h3>
+                        <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 mb-4 bg-slate-50 dark:bg-ocean-950/50 p-3 rounded-lg">
+                            <div><strong>SN:</strong> ${d.SN}</div>
+                            <div><strong>Brand:</strong> ${d.Brand}</div>
+                            <div class="col-span-2"><strong>Model:</strong> ${d.Model}</div>
+                        </div>
+                        <div class="flex space-x-2 border-t border-slate-100 dark:border-ocean-800 pt-3">
+                            <button onclick="loadDeviceEdit('${d.DeviceID}')" class="flex-grow py-2 bg-slate-100 hover:bg-slate-200 dark:bg-ocean-950 dark:hover:bg-ocean-900 text-xs font-bold rounded-xl">แก้ไข</button>
+                            <button onclick="handleDeviceDelete('${d.DeviceID}')" class="px-4 py-2 bg-red-50 text-red-500 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-xs font-bold rounded-xl">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderLocations() {
+            const container = document.getElementById('locationListSection');
+            container.innerHTML = '';
+            
+            const listVisible = activeAdminTab === 'locations' && isAdmin;
+            if (!listVisible) return;
+
+            if (locList.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            locList.forEach(l => {
+                container.innerHTML += `
+                    <div class="bg-white dark:bg-ocean-900/40 border border-slate-200 dark:border-ocean-800 p-5 rounded-2xl shadow-sm relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">${l.LocationID}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-ocean-900 dark:text-white mb-2">${l.Room}</h3>
+                        <div class="text-xs text-slate-500 mb-4 bg-slate-50 dark:bg-ocean-950/50 p-3 rounded-lg">
+                            <strong>Floor:</strong> ${l.Floor} | <strong>Office:</strong> ${l.Office}
+                        </div>
+                        <div class="flex space-x-2 border-t border-slate-100 dark:border-ocean-800 pt-3">
+                            <button onclick="loadLocationEdit('${l.LocationID}')" class="flex-grow py-2 bg-slate-100 hover:bg-slate-200 dark:bg-ocean-950 dark:hover:bg-ocean-900 text-xs font-bold rounded-xl">แก้ไข</button>
+                            <button onclick="handleLocationDelete('${l.LocationID}')" class="px-4 py-2 bg-red-50 text-red-500 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-xs font-bold rounded-xl">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoryListSection');
+            container.innerHTML = '';
+            
+            const listVisible = activeAdminTab === 'categories' && isAdmin;
+            if (!listVisible) return;
+
+            if (catList.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            catList.forEach(c => {
+                container.innerHTML += `
+                    <div class="bg-white dark:bg-ocean-900/40 border border-slate-200 dark:border-ocean-800 p-5 rounded-2xl shadow-sm relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">${c.CategoryID}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-ocean-900 dark:text-white mb-2">${c.CategoryName}</h3>
+                        <p class="text-xs text-slate-500 mb-4">${c.Description || 'ไม่มีคำอธิบายเพิ่มเติม'}</p>
+                        <div class="flex space-x-2 border-t border-slate-100 dark:border-ocean-800 pt-3">
+                            <button onclick="loadCategoryEdit('${c.CategoryID}')" class="flex-grow py-2 bg-slate-100 hover:bg-slate-200 dark:bg-ocean-950 dark:hover:bg-ocean-900 text-xs font-bold rounded-xl">แก้ไข</button>
+                            <button onclick="handleCategoryDelete('${c.CategoryID}')" class="px-4 py-2 bg-red-50 text-red-500 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-xs font-bold rounded-xl">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- UI Helpers ---
+        function toggleSidebar() {
+            const s = document.getElementById('sidebarDrawer');
+            s.classList.toggle('sidebar-closed');
+            s.classList.toggle('sidebar-open');
+        }
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem('dark-mode', isDark);
+            
+            const moon = document.getElementById('moonIcon');
+            if (isDark) {
+                moon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.364l-.707-.707M15 12a3 3 0 11-6 0 3 3 0 016 0z" />`;
+            } else {
+                moon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />`;
+            }
+        }
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedDark = localStorage.getItem('dark-mode');
+            if (savedDark === 'true' || (savedDark === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('moonIcon').innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.364l-.707-.707M15 12a3 3 0 11-6 0 3 3 0 016 0z" />`;
+            }
+            if(currentUser) showDashboard();
+        });
+    </script>
+</body>
+</html>
